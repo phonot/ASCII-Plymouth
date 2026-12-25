@@ -1,0 +1,129 @@
+Window.SetBackgroundTopColor(bg_r, bg_g, bg_b);
+Window.SetBackgroundBottomColor(bg_r, bg_g, bg_b);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+scale = Math.Min(screen_h, screen_w) / 1080;
+cx = Window.GetX() + screen_w / 2;
+cy = Window.GetY() + screen_h / 2;
+
+fun load(name) {
+  img = Image(name);
+  if (global.scale > 0.98 && global.scale < 1.02) return img;
+  return img.Scale(Math.Int(img.GetWidth() * global.scale), Math.Int(img.GetHeight() * global.scale));
+}
+
+fun put(sprite, img, y, z) {
+  sprite.SetImage(img);
+  sprite.SetPosition(Math.Int(global.cx - img.GetWidth() / 2), Math.Int(y - img.GetHeight() / 2), z);
+}
+
+// places below the ring, measured from the middle of a 1080p screen
+low_1 = cy + (radius + 45) * scale;
+low_2 = low_1 + 45 * scale;
+low_3 = low_2 + 45 * scale;
+
+for (i = 0; i < 36; i++) inner[i] = load("inner-" + i + ".png");
+for (i = 0; i < 12; i++) outer[i] = load("outer-" + i + ".png");
+
+outer_sprite = Sprite();
+put(outer_sprite, outer[0], cy, 1);
+inner_sprite = Sprite();
+put(inner_sprite, inner[0], cy, 2);
+centre_sprite = Sprite();
+put(centre_sprite, load("center.png"), cy, 3);
+
+mode = Plymouth.GetMode();
+updating = (mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade");
+if (updating) {
+  note = Sprite();
+  put(note, load("updates.png"), low_1, 4);
+}
+
+tick = 0;
+spin = 0;
+asking = 0;
+inner_shown = 0;
+outer_shown = 0;
+
+fun refresh() {
+  global.tick++;
+  if (!global.asking) global.spin++;          // inner ring waits while you type
+
+  n = Math.Int(global.spin * 2 / 5) % 36;     // 20 pictures a second
+  if (n != global.inner_shown) {
+    global.inner_sprite.SetImage(global.inner[n]);
+    global.inner_shown = n;
+  }
+  n = Math.Int(global.tick / 7) % 12;
+  if (n != global.outer_shown) {
+    global.outer_sprite.SetImage(global.outer[n]);
+    global.outer_shown = n;
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun text(words_) {
+  return Image.Text(words_, fg_r, fg_g, fg_b, 1, "Monospace " + Math.Int(18 * scale + 1));
+}
+
+// ---- disk password ----
+prompt = Sprite();
+put(prompt, load("password.png"), low_1, 4);
+prompt.SetOpacity(0);
+star_img = load("star.png");
+
+fun clear_prompt() {
+  global.prompt.SetOpacity(0);
+  global.hint = NULL;
+  for (i = 0; global.stars[i]; i++)
+    global.stars[i].SetOpacity(0);
+}
+
+fun on_password(prompt_text, bullets) {
+  clear_prompt();
+  global.asking = 1;
+  global.prompt.SetOpacity(1);
+  count = Math.Min(bullets, 32);
+  wide = global.star_img.GetWidth();
+  for (i = 0; i < count; i++) {
+    if (!global.stars[i]) global.stars[i] = Sprite(global.star_img);
+    global.stars[i].SetPosition(Math.Int(global.cx - count * wide / 2 + i * wide), Math.Int(global.low_2 - global.star_img.GetHeight() / 2), 4);
+    global.stars[i].SetOpacity(1);
+  }
+  global.hint = Sprite();
+  put(global.hint, text(prompt_text), global.low_3, 4);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+
+fun on_question(prompt_text, entry) {
+  clear_prompt();
+  global.asking = 1;
+  global.hint = Sprite();
+  put(global.hint, text(prompt_text + " " + entry), global.low_2, 4);
+}
+Plymouth.SetDisplayQuestionFunction(on_question);
+
+fun on_normal() {
+  global.asking = 0;
+  clear_prompt();
+}
+Plymouth.SetDisplayNormalFunction(on_normal);
+
+// ---- messages and update progress ----
+fun on_message(words_) {
+  global.message = Sprite();
+  put(global.message, text(words_), global.low_3 + 30 * global.scale, 4);
+}
+Plymouth.SetMessageFunction(on_message);
+
+fun on_hide_message(words_) {
+  global.message = NULL;
+}
+Plymouth.SetHideMessageFunction(on_hide_message);
+
+fun on_update(percent) {
+  global.percent = Sprite();
+  put(global.percent, text(Math.Int(percent) + "%"), global.low_2, 4);
+}
+Plymouth.SetSystemUpdateFunction(on_update);
