@@ -29,23 +29,17 @@ The installer reads which OS it is on
 
 ## 2. Install
 
+    git clone https://github.com/phonot/ASCII-Plymouth.git
+
     sudo sh install.sh
 
 To choose the name yourself: `sudo sh install.sh kali`
 
 
-## 4. Preview
+## Preview
 
     sudo sh preview.sh
 
-
-## Change it
-
-At the top of `make_images.py`: `SIZE`, `THICKNESS`, `COLOURS` (`"brown"` or `"white"`)
-and `NAMES`. Then:
-
-    python3 make_images.py     # needs Pillow and the DejaVu fonts
-    sudo sh install.sh
 
 ## Undo
 
